@@ -6,7 +6,16 @@ By Swiftfingers. Requires BepInEx on the client only. Supports direct USB, Steel
 
 ## First run
 
-Import the ZIP as a local mod in r2modman, or copy RunePulseRGB.dll into your profile's BepInEx/plugins/RunePulseRGB folder. Replace any older copy. Plug in a supported RGB device and launch modded Valheim. Direct USB is the Windows default and does not need SteelSeries GG.
+Install **Swiftfingers-RunePulseRGB** in r2modman or Thunderstore Mod Manager. For a manual install, copy `plugins/RunePulseRGB.dll` from the ZIP into your profile's `BepInEx/plugins` folder. Remove any duplicate local copy before launching.
+
+Choose your output under **RunePulseRGB ? Devices** in BepInEx Configuration Manager, or edit the config file after the first run. Restart Valheim after changing outputs.
+
+- **USB lamp** uses Windows DirectUsb by default and supports device ID 1038:1500.
+- **SteelSeries keyboards and peripherals** use GameSense. Select GameSense and start SteelSeries GG Engine.
+- **OpenRGB** requires the local SDK server and controllers in Direct mode.
+- **WLED** requires the controller's IPv4 address and LED count.
+
+If you only use OpenRGB or WLED, set SteelSeries to Disabled.
 
 Press **Ctrl+L** at the title screen for a four-second green, amber, red and hot pink output check. For individual effects, open BepInEx Configuration Manager, find **RunePulseRGB → Test → Preview**, then select an effect. The preview temporarily overrides live lighting for five seconds, even for disabled effects. Select None to stop early. Comfort previews a high-comfort heartbeat. If nothing happens, check BepInEx/LogOutput.log for RunePulseRGB. Missing devices retry every three seconds during play or a preview.
 

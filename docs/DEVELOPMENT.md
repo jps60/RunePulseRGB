@@ -38,8 +38,24 @@ dotnet run --project tests/Checks.csproj -c Release -- --check-usb-release
 
 ## Prepare a version
 
-Run bun scripts/release-version.mjs MAJOR.MINOR.PATCH with the actual next version. This checks the previous version before editing the manifest, project, PluginVersion and assembly attributes. Update CHANGELOG.md and review the diff, then run the checked build. Set RELEASE_TAG to vMAJOR.MINOR.PATCH to verify a proposed tag.
+Start with a clean checkout on main. Update CHANGELOG.md, run the checked build and commit your changes. With Node.js 22.18+ or 24.11+, run the following for a patch release.
 
-The GitHub Actions workflow builds against public dedicated server references, runs the checks and uploads the validated ZIP as a workflow artifact. It has read-only repository permissions. Neither build path installs the mod, tags commits or publishes releases.
+~~~sh
+npx bumpp@12.3.0 --release patch
+git show --stat HEAD
+git tag --points-at HEAD
+~~~
+
+Review the new version and replace vX.Y.Z with the exact tag before pushing.
+
+~~~sh
+git push --atomic origin HEAD:main vX.Y.Z
+~~~
+
+For a first release that already has its intended version, use an explicit version instead of patch. Never move a published tag. The version helper checks the manifest, plugin constant, project and assembly versions. Set RELEASE_TAG to the proposed tag to verify it locally.
+
+The Build and publish workflow runs the plugin and packaging checks against public Valheim server references. Branch pushes, pull requests and manual runs with no tag only build and check. A version tag creates a GitHub release and submits the same ZIP to the Valheim community on Thunderstore. The Actions variable THUNDERSTORE_NAMESPACE must be Swiftfingers. Store the team's service account credential in the TCLI_AUTH_TOKEN Actions secret.
+
+If publishing fails, verify the version is absent on Thunderstore before retrying the failed job. To rebuild an existing tag, use the workflow's release_tag input. Once published, make fixes in a new version.
 
 The layout and packaging tools are adapted from [ValheimModTemplate](https://github.com/AugusDogus/ValheimModTemplate). See [the tooling license](../LICENSE.md).

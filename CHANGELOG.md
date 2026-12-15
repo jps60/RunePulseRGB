@@ -1,11 +1,10 @@
-# RunePulseRGB changelog
+# RunePulseRGB 0.6.0
 
-## Unreleased
+First public release for Valheim. Install on the client only.
 
-- Validate plugin versions, artwork, dependencies and archive contents before distribution.
-- Place the DLL under plugins/ in the mod manager ZIP.
+- React to damage, health, stamina, Eitr, environmental hazards, combat and recovery.
+- Choose colors and enable effects individually. Reduced flashing and an optional HUD indicator are available.
+- Control a supported USB lamp, SteelSeries GameSense devices, OpenRGB Direct controllers or WLED strips.
+- Restore supported lighting on logout or select a custom release behavior.
 
-## 0.6.0
-
-- Added automatic restoration and selectable release behavior for direct USB, GameSense, OpenRGB and WLED.
-- Added separate release colors for each output.
+Press Ctrl+L at the title screen to test your lights. For keyboards, select GameSense or configure OpenRGB under Devices.
