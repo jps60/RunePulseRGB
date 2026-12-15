@@ -1,0 +1,6 @@
+bin/
+obj/
+dist/
+design/icon-drafts/
+.vs/
+*.user
