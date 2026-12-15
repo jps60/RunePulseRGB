@@ -6,6 +6,6 @@
     <NoWarn>$(NoWarn);SYSLIB0014</NoWarn>
   </PropertyGroup>
   <ItemGroup>
-    <Compile Include="../Effects.cs;../OverlayStatus.cs;../OpenRgb.cs;../Lights.cs;../UsbLamp.cs;../Network.cs"/>
+    <Compile Include="../src/RunePulseRGB/Effects.cs;../src/RunePulseRGB/OverlayStatus.cs;../src/RunePulseRGB/OpenRgb.cs;../src/RunePulseRGB/Lights.cs;../src/RunePulseRGB/UsbLamp.cs;../src/RunePulseRGB/Network.cs"/>
   </ItemGroup>
 </Project>

@@ -1,0 +1,11 @@
+<Project>
+  <Target Name="Package" DependsOnTargets="Build">
+    <Error Condition="'$(Configuration)' != 'Release'" Text="Package requires a Release build." />
+    <GetAssemblyIdentity AssemblyFiles="$(TargetPath)">
+      <Output TaskParameter="Assemblies" ItemName="PackageAssembly" />
+    </GetAssemblyIdentity>
+    <Error Condition="'%(PackageAssembly.Version)' != '$(Version).0'" Text="Compiled plugin version %(PackageAssembly.Version) differs from project version $(Version)." />
+    <Exec WorkingDirectory="$(MSBuildThisFileDirectory).."
+          Command="bun run scripts/validate-package.ts --assembly &quot;$(TargetPath)&quot;" />
+  </Target>
+</Project>

@@ -1,6 +1,30 @@
-bin/
-obj/
-dist/
-design/icon-drafts/
+# Build output and downloaded dependencies
+**/[Bb]in/
+**/[Oo]bj/
+/artifacts/
+/dependencies/
+TestResults/
+*.binlog
+*.log
+
+# Local configuration and editors
+Environment.props
+.env
+.env.*
+!.env.example
 .vs/
+.idea/
 *.user
+*.suo
+*.userprefs
+*.DotSettings.user
+node_modules/
+
+# Unity local state
+**/[Ll]ibrary/
+**/[Tt]emp/
+**/[Ll]ogs/
+**/[Uu]ser[Ss]ettings/
+
+/dist/
+/design/icon-drafts/

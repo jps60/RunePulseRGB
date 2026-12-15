@@ -8,9 +8,11 @@ using UnityEngine.InputSystem;
 
 namespace RunePulseRGB;
 
-[BepInPlugin("swiftfingers.valheim.runepulsergb", "RunePulseRGB", "0.6.0")]
+[BepInPlugin(PluginId, "RunePulseRGB", PluginVersion)]
 public sealed partial class Plugin : BaseUnityPlugin
 {
+    public const string PluginId = "swiftfingers.valheim.runepulsergb";
+    public const string PluginVersion = "0.6.0";
     private readonly List<Output> outputs = new();
     private ConfigEntry<int> health, stamina, eitr, flash;
     private ConfigEntry<bool> testKey;
@@ -112,7 +114,7 @@ public sealed partial class Plugin : BaseUnityPlugin
         Config.SaveOnConfigSet = true;
         Config.Save();
         if (outputs.Count == 0) Logger.LogInfo("No supported output enabled.");
-        patches = new HarmonyLib.Harmony("swiftfingers.valheim.runepulsergb");
+        patches = new HarmonyLib.Harmony(PluginId);
         Hooks.Target = this;
         patches.PatchAll(typeof(Hooks));
     }

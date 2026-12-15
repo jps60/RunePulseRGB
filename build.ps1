@@ -1,21 +1,27 @@
-param([string]$Dotnet = 'dotnet')
+param([string]$Dotnet = 'dotnet', [string]$Bun = 'bun')
 $ErrorActionPreference = 'Stop'
+$originalPath = $env:PATH
 Push-Location $PSScriptRoot
 try {
-    & $Dotnet build RunePulseRGB.csproj -c Release
-    if ($LASTEXITCODE) { throw 'Build failed' }
+    $bunPath = (Get-Command $Bun -CommandType Application -ErrorAction Stop).Source
+    $env:PATH = (Split-Path -Parent $bunPath) + [IO.Path]::PathSeparator + $env:PATH
+    & $bunPath install --frozen-lockfile
+    if ($LASTEXITCODE) { throw 'Dependency installation failed' }
+    & $bunPath run typecheck
+    if ($LASTEXITCODE) { throw 'Tooling type check failed' }
+    & $bunPath test tests/
+    if ($LASTEXITCODE) { throw 'Tooling checks failed' }
     & $Dotnet run --project tests/Checks.csproj -c Release
-    if ($LASTEXITCODE) { throw 'Checks failed' }
-    $dll = 'bin/Release/netstandard2.1/RunePulseRGB.dll'
-    $version = (Get-Content manifest.json -Raw | ConvertFrom-Json).version_number
-    if ([Reflection.AssemblyName]::GetAssemblyName((Resolve-Path $dll).Path).Version.ToString(3) -ne $version) {
-        throw 'Manifest and assembly versions differ'
-    }
+    if ($LASTEXITCODE) { throw 'Plugin checks failed' }
+    & $Dotnet build src/RunePulseRGB/RunePulseRGB.csproj -c Release -t:Package
+    if ($LASTEXITCODE) { throw 'Package build failed' }
+    $version = (Get-Content package/manifest.json -Raw | ConvertFrom-Json).version_number
+    $archive = "RunePulseRGB-$version.zip"
+    # Keep existing local install scripts working.
     New-Item -ItemType Directory -Force dist | Out-Null
-    $zip = "dist/RunePulseRGB-$version.zip"
-    Compress-Archive -LiteralPath $dll,'manifest.json','README.md','icon.png' -DestinationPath $zip -Force
-    $temp = Join-Path 'obj' ([guid]::NewGuid().ToString())
-    Expand-Archive -LiteralPath $zip -DestinationPath $temp
-    if ((Get-FileHash "$temp/RunePulseRGB.dll").Hash -ne (Get-FileHash $dll).Hash) { throw 'Archive mismatch' }
-    Get-FileHash $zip
-} finally { Pop-Location }
+    Copy-Item -LiteralPath "artifacts/$archive" -Destination "dist/$archive" -Force
+    Get-FileHash "artifacts/$archive"
+} finally {
+    $env:PATH = $originalPath
+    Pop-Location
+}

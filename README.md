@@ -1,4 +1,4 @@
-# RunePulseRGB 0.6.0
+# RunePulseRGB
 
 RunePulseRGB turns Valheim's health, stamina, combat and status effects into lighting cues on supported RGB devices. A resting heartbeat glows green, low stamina turns amber and taking damage flashes pink.
 
@@ -82,6 +82,6 @@ Use Configuration Manager or edit BepInEx/config/swiftfingers.valheim.runepulser
 
 ## Development
 
-Run ./build.ps1 with the .NET 8 SDK, Valheim and BepInEx installed. Override ManagedDir and BepInExDir via environment variables for alternate locations. Tests exercise priorities, transitions, ticks, packets, loopback servers for all three network outputs and the output worker. By default Windows checks enumerate HID interfaces and route test reports to a temporary file. With Valheim closed, pass --check-usb-release to the test executable to send one second of blue and release to green on the connected lamp.
+Run `./build.ps1` with the .NET 8 SDK, Bun 1.4.1 or newer, Valheim and BepInEx installed. See the [development guide](docs/DEVELOPMENT.md) for local paths, tests and packaging.
 
 Protocol references include [SteelSeries GameSense](https://github.com/SteelSeries/gamesense-sdk/tree/master/doc/api) and [WLED realtime UDP](https://kno.wled.ge/interfaces/udp-realtime/).
