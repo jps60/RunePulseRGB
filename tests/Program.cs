@@ -218,6 +218,63 @@ Check(SpinWait.SpinUntil(() => failed.Releases == 1, 1000), "fault closes device
 failedOutput.Stop();
 Check(failed.Last == ReleaseBehavior.ReleaseOnly && failed.Releases == 1, "no final color on failure");
 
+// Auto: GG owns the lamp while it runs; hand over without a final color.
+{
+    var usbFake = new Fake();
+    var ggFake = new Fake();
+    var usbPolicy = new ReleaseSettings { Color = 1 };
+    var ggPolicy = new ReleaseSettings { Color = 2 };
+    bool ggUp = false;
+    var logs = new List<string>();
+    var auto = new AutoSteelSeries(usbFake, usbPolicy, ggFake, ggPolicy, () => ggUp, logs.Add);
+    var recheck = typeof(AutoSteelSeries).GetField("nextCheck",
+        System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!;
+    auto.Send(0x112233);
+    Check(usbFake.Current == 0x112233 && ggFake.Current == Idle, "Auto uses USB without GG");
+    ggUp = true;
+    auto.Send(0x223344);
+    Check(ggFake.Current == Idle && usbFake.Current == 0x223344, "Auto waits for the next GG check");
+    recheck.SetValue(auto, 0L);
+    auto.Send(0x334455);
+    Check(usbFake.Releases == 1 && usbFake.Last == ReleaseBehavior.ReleaseOnly && ggFake.Current == 0x334455,
+        "Auto hands the lamp to GG silently");
+    auto.Release(ReleaseBehavior.Automatic, usbPolicy);
+    Check(ggFake.Releases == 1 && ggFake.Last == ReleaseBehavior.Automatic && ggFake.LastSettings == ggPolicy,
+        "Auto releases GameSense with its own settings");
+    auto.Release(ReleaseBehavior.Automatic, usbPolicy);
+    Check(ggFake.Releases == 1 && usbFake.Releases == 1, "Auto releases once");
+    auto.Send(0x556677);
+    ggUp = false;
+    recheck.SetValue(auto, 0L);
+    auto.Send(0x445566);
+    Check(ggFake.Current == 0x445566, "Auto skips GG probes while GameSense works");
+    auto.Release(ReleaseBehavior.ReleaseOnly, usbPolicy);
+    auto.Send(0x445566);
+    Check(usbFake.Current == 0x445566 && logs.Count == 3, "Auto returns to USB after GG exits and logs each switch");
+}
+if (OperatingSystem.IsWindows())
+{
+    var field = typeof(UsbLamp).GetField("handle",
+        System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!;
+    foreach (var (mode, color) in new[] { (ReleaseBehavior.Automatic, Idle), (ReleaseBehavior.CustomColor, 0x012345) })
+    {
+        string path = Path.GetTempFileName();
+        try
+        {
+            using var handle = File.OpenHandle(path, FileMode.Create, FileAccess.Write, FileShare.None);
+            var lamp = new UsbLamp { Yield = () => true };
+            field.SetValue(lamp, handle);
+            lamp.Send(0xff0000);
+            lamp.Release(mode, new ReleaseSettings { Color = 0x012345 });
+            var expected = UsbLamp.Report(0xff0000).AsEnumerable();
+            if (color != Idle) expected = expected.Concat(UsbLamp.Report(color));
+            Check(handle.IsClosed && File.ReadAllBytes(path).SequenceEqual(expected), "USB yields fallback to GG for " + mode);
+        }
+        finally { File.Delete(path); }
+    }
+}
+Console.WriteLine("GG detection: " + (GameSense.Running() ? "running" : "not running"));
+
 if (OperatingSystem.IsWindows() && args.Contains("--check-usb-release"))
 {
     if (System.Diagnostics.Process.GetProcessesByName("valheim").Length > 0)
@@ -244,10 +301,12 @@ sealed class Fake : IDevice
         Current = color;
     }
     public ReleaseBehavior Last;
+    public ReleaseSettings LastSettings;
     public volatile int Releases;
     public void Release(ReleaseBehavior behavior, ReleaseSettings settings)
     {
         Last = behavior;
+        LastSettings = settings;
         Releases++;
         Current = Idle;
     }

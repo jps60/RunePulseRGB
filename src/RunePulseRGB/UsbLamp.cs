@@ -10,6 +10,8 @@ namespace RunePulseRGB;
 internal sealed class UsbLamp : IDevice
 {
     private SafeFileHandle handle;
+    // Returns true while another controller (SteelSeries GG) owns the lamp.
+    internal Func<bool> Yield = () => false;
 
     [DllImport("hid.dll")]
     private static extern void HidD_GetHidGuid(out Guid guid);
@@ -64,7 +66,9 @@ internal sealed class UsbLamp : IDevice
 
     public void Release(ReleaseBehavior behavior, ReleaseSettings settings)
     {
-        int color = settings.FinalColor(behavior, needsFallback: true);
+        // Never paint the fallback over a profile GG is running. Explicit colors still apply.
+        int color = behavior == ReleaseBehavior.Automatic && Yield() ? Lights.Idle :
+            settings.FinalColor(behavior, needsFallback: true);
         try
         {
             if (color != Lights.Idle && handle != null && !handle.IsInvalid && !handle.IsClosed)

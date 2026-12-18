@@ -12,7 +12,7 @@ namespace RunePulseRGB;
 public sealed partial class Plugin : BaseUnityPlugin
 {
     public const string PluginId = "swiftfingers.valheim.runepulsergb";
-    public const string PluginVersion = "0.6.0";
+    public const string PluginVersion = "0.7.0";
     private readonly List<Output> outputs = new();
     private ConfigEntry<int> health, stamina, eitr, flash;
     private ConfigEntry<bool> testKey;
@@ -74,8 +74,18 @@ public sealed partial class Plugin : BaseUnityPlugin
         flash = Config.Bind("Warnings", "HitMilliseconds", 300,
             new ConfigDescription("Damage flash length. Zero disables flashes.", new AcceptableValueRange<int>(0, 2000)));
         testKey = Config.Bind("Test", "EnablePreview", true, "Press Ctrl+L to preview four basic colors for one second each.");
-        var mode = Config.Bind("Devices", "SteelSeries", SteelSeriesMode.DirectUsb,
-            "Choose one SteelSeries output. Restart Valheim after changing device settings.").Value;
+        var modeEntry = Config.Bind("Devices", "SteelSeries", SteelSeriesMode.Auto,
+            "Auto uses GameSense while SteelSeries GG runs and direct USB otherwise. DirectUsb conflicts with GG. " +
+            "Restart Valheim after changing device settings.");
+        // 0.6.0 defaulted to DirectUsb, which fights GG. Move that default to Auto once.
+        var devicesVersion = Config.Bind("Devices", "SettingsVersion", 0, new ConfigDescription("Internal migration marker.",
+            null, new ConfigurationManagerAttributes { Browsable = false }));
+        if (devicesVersion.Value < 1)
+        {
+            if (modeEntry.Value == SteelSeriesMode.DirectUsb) modeEntry.Value = SteelSeriesMode.Auto;
+            devicesVersion.Value = 1;
+        }
+        var mode = modeEntry.Value;
         // Keep the existing USB color. Automatic also honors the old explicit USB fallback.
         var legacy = Config.Bind("Devices", "SetColorOnRelease", false, "Obsolete USB setting.");
         Config.Remove(legacy.Definition);
@@ -94,9 +104,18 @@ public sealed partial class Plugin : BaseUnityPlugin
         var gg = Settings("GameSenseReleaseColor", "CustomColor for GameSense until Engine resumes its profile.");
         var wled = Settings("WledReleaseColor", "CustomColor for WLED. CustomColor and TurnOff hold until another controller takes over.");
         var rgb = Settings("OpenRGBReleaseColor", "CustomColor for OpenRGB Direct controllers.");
-        if (mode == SteelSeriesMode.DirectUsb && Application.platform == RuntimePlatform.WindowsPlayer)
-            Add(new UsbLamp(), usb);
-        else if (mode == SteelSeriesMode.GameSense)
+        bool windows = Application.platform == RuntimePlatform.WindowsPlayer;
+        var lamp = new UsbLamp { Yield = GameSense.Running };
+        if (mode == SteelSeriesMode.Auto && windows)
+            Add(new AutoSteelSeries(lamp, usb, new GameSense(), gg, GameSense.Running,
+                message => Logger.LogInfo(message)), usb);
+        else if (mode == SteelSeriesMode.DirectUsb && windows)
+        {
+            if (GameSense.Running())
+                Logger.LogWarning("SteelSeries GG is running. DirectUsb fights GG for the lamp and can make it flicker. Use Auto or GameSense.");
+            Add(lamp, usb);
+        }
+        else if (mode is SteelSeriesMode.GameSense or SteelSeriesMode.Auto)
             Add(new GameSense(), gg);
 
         var ip = Config.Bind("Devices", "WledAddress", "", "Optional WLED controller IPv4 address, UDP port 21324.").Value.Trim();
@@ -210,4 +229,4 @@ public sealed partial class Plugin : BaseUnityPlugin
     }
 }
 
-public enum SteelSeriesMode { DirectUsb, GameSense, Disabled }
+public enum SteelSeriesMode { Auto, DirectUsb, GameSense, Disabled }

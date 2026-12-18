@@ -1,7 +1,7 @@
 {
   "name": "RunePulseRGB",
   "author": "Swiftfingers",
-  "version_number": "0.6.0",
+  "version_number": "0.7.0",
   "website_url": "https://github.com/jps60/RunePulseRGB",
   "description": "Reactive RGB lighting for Valheim health, stamina, combat and status effects via USB, SteelSeries GameSense, OpenRGB and WLED.",
   "dependencies": ["denikson-BepInExPack_Valheim-5.4.2360"]

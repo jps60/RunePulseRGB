@@ -10,8 +10,8 @@ Install **Swiftfingers-RunePulseRGB** in r2modman or Thunderstore Mod Manager. F
 
 Choose your output under **RunePulseRGB ? Devices** in BepInEx Configuration Manager, or edit the config file after the first run. Restart Valheim after changing outputs.
 
-- **USB lamp** uses Windows DirectUsb by default and supports device ID 1038:1500.
-- **SteelSeries keyboards and peripherals** use GameSense. Select GameSense and start SteelSeries GG Engine.
+- **USB lamp** (device ID 1038:1500) uses Auto by default: GameSense while SteelSeries GG runs, direct USB otherwise.
+- **SteelSeries keyboards and peripherals** use GameSense. Auto selects it whenever SteelSeries GG Engine is running.
 - **OpenRGB** requires the local SDK server and controllers in Direct mode.
 - **WLED** requires the controller's IPv4 address and LED count.
 
@@ -84,7 +84,8 @@ Use Configuration Manager or edit BepInEx/config/swiftfingers.valheim.runepulser
 * **Accessibility → ReducedFlashing** dims the output, slows transitions, removes rapid hue changes and extends each environmental tick to 650 ms. The interval remains 1.5 seconds. Some light changes remain. Disable any unwanted effects individually.
 * **Warnings** lets you change Health, Stamina and Eitr percentages. Set a threshold to 0 to disable it. HitMilliseconds accepts 0–2000. EnablePreview under Test controls the Ctrl+L shortcut.
 * **Devices → OpenRGB** defaults to off. Start the local [OpenRGB SDK server](https://openrgb.org/sdk.html) on TCP 6742 and set the desired devices to Direct mode before starting play. RunePulseRGB sends the same color to every Direct-mode controller with per-LED color data. A disconnect or crash can leave the last color in place. Avoid assigning a device to multiple outputs.
-* SteelSeries = DirectUsb targets only USB 1038:1500. If GG or another app also controls the lamp, use GameSense or disable the competing lighting effect.
+* SteelSeries = Auto (default) checks every few seconds whether SteelSeries GG is running. With GG it uses GameSense and leaves the lamp's USB connection alone. Without GG it drives the lamp directly. It switches mid-session without a flash of the release color.
+* SteelSeries = DirectUsb targets only USB 1038:1500. Do not use it while GG runs: both write to the lamp and it flickers unpredictably. RunePulseRGB logs a warning and skips the Automatic release color while GG is running.
 * SteelSeries = GameSense uses the local SteelSeries GG Engine API. Start GG and enable Engine and GameSense apps. Trigger the preview to register Valheim RunePulseRGB. Check the app is enabled in Engine. Targets supported fixed RGB zones and per-key keyboards, including single-zone devices. Support depends on the device and Engine version. This mode replaces direct USB.
 * SteelSeries = Disabled leaves OpenRGB and WLED available.
 * For WLED, enter your controller's IPv4 address in WledAddress and set WledLeds to the LED count (1-490). Enable UDP realtime on port 21324. Leave the address empty to disable. The strip uses its current brightness. UDP does not confirm delivery.

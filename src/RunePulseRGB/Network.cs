@@ -52,6 +52,8 @@ internal sealed class GameSense : IDevice
     private const string Game = "\"game\":\"RUNEPULSERGB\"";
     private const string Event = Game + ",\"event\":\"STATUS\"";
     private int port;
+    private int sent = Lights.Idle;
+    private readonly System.Diagnostics.Stopwatch since = new();
 
     internal static int ReadPort(string json)
     {
@@ -80,12 +82,13 @@ internal sealed class GameSense : IDevice
         "{" + Event + ",\"data\":{\"value\":" + color + ",\"frame\":{\"status\":{\"red\":" +
         (color >> 16) + ",\"green\":" + ((color >> 8) & 255) + ",\"blue\":" + (color & 255) + "}}}}";
 
-    private void Post(int endpoint, string route, string body)
+    // Engine can take ~2 s to register a game. Color events answer in milliseconds.
+    private void Post(int endpoint, string route, string body, int timeout = 800)
     {
         var request = WebRequest.CreateHttp("http://127.0.0.1:" + endpoint + "/" + route);
         request.Proxy = null;
         request.AllowAutoRedirect = false;
-        request.Timeout = request.ReadWriteTimeout = 800;
+        request.Timeout = request.ReadWriteTimeout = timeout;
         request.Method = "POST";
         request.ContentType = "application/json";
         var bytes = Encoding.UTF8.GetBytes(body);
@@ -95,25 +98,49 @@ internal sealed class GameSense : IDevice
         if ((int)response.StatusCode >= 300) throw new IOException("GameSense rejected " + route);
     }
 
+    private static string CoreProps()
+    {
+        var root = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "SteelSeries");
+        return new[] { "GG", "SteelSeries Engine 3" }.Select(dir => Path.Combine(root, dir, "coreProps.json"))
+            .FirstOrDefault(File.Exists);
+    }
+
+    // coreProps.json outlives GG, so only a listening Engine endpoint counts as running.
+    internal static bool Running()
+    {
+        try
+        {
+            var path = CoreProps();
+            if (path == null) return false;
+            using var client = new TcpClient();
+            return client.ConnectAsync(IPAddress.Loopback, ReadPort(File.ReadAllText(path))).Wait(200) && client.Connected;
+        }
+        catch (Exception) { return false; }
+    }
+
     public void Send(int color)
     {
         if (port == 0)
         {
-            var root = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "SteelSeries");
-            var path = new[] { "GG", "SteelSeries Engine 3" }.Select(dir => Path.Combine(root, dir, "coreProps.json"))
-                .FirstOrDefault(File.Exists) ?? throw new IOException("Start SteelSeries GG with Engine enabled.");
+            var path = CoreProps() ?? throw new IOException("Start SteelSeries GG with Engine enabled.");
             int endpoint = ReadPort(File.ReadAllText(path));
-            Post(endpoint, "game_metadata", "{" + Game + ",\"game_display_name\":\"Valheim RunePulseRGB\",\"developer\":\"Swiftfingers\"}");
-            Post(endpoint, "bind_game_event", Binding());
+            Post(endpoint, "game_metadata", "{" + Game + ",\"game_display_name\":\"Valheim RunePulseRGB\",\"developer\":\"Swiftfingers\"," +
+                "\"deinitialize_timer_length_ms\":5000}", 10000);
+            Post(endpoint, "bind_game_event", Binding(), 10000);
             port = endpoint;
         }
+        // Repeat an unchanged color only as a keepalive, well inside the 5 s deinitialize timer.
+        if (color == sent && since.IsRunning && since.ElapsedMilliseconds < 2500) return;
         Post(port, "game_event", Payload(color));
+        sent = color;
+        since.Restart();
     }
 
     public void Release(ReleaseBehavior behavior, ReleaseSettings settings)
     {
         int endpoint = port;
         port = 0;
+        sent = Lights.Idle;
         if (endpoint == 0 || behavior == ReleaseBehavior.ReleaseOnly) return;
         int color = settings.FinalColor(behavior);
         // Engine owns the profile. A final event lasts only until its inactivity timeout.
